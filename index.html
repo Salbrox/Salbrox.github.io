@@ -96,6 +96,13 @@ h1{font:400 clamp(30px,4.1vw,48px)/1.16 "Michroma",sans-serif;letter-spacing:-.0
 .piece ul{padding-left:1.15em;margin:0 0 1em} .piece li{margin-bottom:.45em}
 .piece li::marker{color:var(--orange)}
 
+.watch{display:flex;gap:18px;align-items:center;margin:28px 0 8px;padding:18px 20px;border:1px solid var(--ink);
+  border-left:6px solid var(--amber);color:var(--ink);text-decoration:none;background:rgba(255,255,255,.35)}
+.watch:hover{background:rgba(255,176,0,.14)}
+.watch .play{flex:none;width:44px;height:44px;border:1px solid var(--ink);display:grid;place-items:center}
+.watch .play::before{content:"";border-left:13px solid var(--ink);border-top:8px solid transparent;border-bottom:8px solid transparent;margin-left:4px}
+.watch strong{display:block;font-weight:600;line-height:1.4}
+.watch-meta{display:block;font-size:15px;color:var(--muted);margin-top:4px}
 .aside-fix{border-left:4px solid var(--amber);padding:2px 0 2px 18px;margin:26px 0}
 .aside-fix p:last-child{margin:0}
 
@@ -207,9 +214,31 @@ footer{padding:40px 0 72px;font-size:16px;color:var(--muted);border-top:1px soli
   <div class="letter" aria-hidden="true">A</div>
   <div>
     <h2>Keeping people safe</h2>
-    <p class="sub">Three products where the main design problem was harm: from an attacker, from automation, or from asking too much of someone who's unwell.</p>
+    <p class="sub">Where the main design problem is harm: my day job, then three products of my own, where the harm comes from an attacker, from automation, or from asking too much of someone who's unwell.</p>
   </div>
 </div>
+
+<article class="piece" id="health-safety">
+  <aside><dl>
+    <div><dt>What</dt><dd>ServiceNow's product for workplace health and safety</dd></div>
+    <div><dt>My part</dt><dd>Product manager: roadmap and vision since 2021</dd></div>
+    <div><dt>Where</dt><dd>My day job; only public material here</dd></div>
+  </dl></aside>
+  <div>
+    <h3>Health and Safety at ServiceNow</h3>
+    <p class="lead">Health and Safety gives employees one simple place to report incidents and near misses, stay informed and
+      complete safety tasks. Safety teams get a live view of risk, spot patterns before they turn into injuries, and stay ready for audits.</p>
+    <p>I've owned its roadmap and vision since 2021. I build it with our researchers, designers and engineers, and in close
+      partnership with the customers who work with us as design partners.</p>
+    <p>Workplace safety and player safety share their hardest problem: people only report what they see when reporting is quick
+      and they trust that something will happen. Getting that right is what turns individual reports into prevention.</p>
+    <a class="watch" href="https://www.servicenow.com/products/health-safety.html">
+      <span class="play" aria-hidden="true"></span>
+      <span class="watch-text"><strong>The European Bank for Reconstruction and Development increased incident reporting by 500% with ServiceNow</strong>
+        <span class="watch-meta">A customer story on the Health and Safety product page. Video, 2:15, on servicenow.com</span></span>
+    </a>
+  </div>
+</article>
 
 <article class="piece" id="mail">
   <aside><dl>
@@ -440,7 +469,7 @@ footer{padding:40px 0 72px;font-size:16px;color:var(--muted);border-top:1px soli
   <h2>For the Player Safety team</h2>
   <dl>
     <dt>Product management in safety</dt>
-    <dd>Since 2021, the roadmap and vision for ServiceNow's <a href="https://www.servicenow.com/products/health-safety.html">Health and Safety</a>,
+    <dd>Since 2021, the roadmap and vision for ServiceNow's <a href="#health-safety">Health and Safety</a>,
       built with researchers, designers and engineers.</dd>
     <dt>Customer research and discovery</dt>
     <dd>Working closely with customers as design partners on Health and Safety; for <a href="#grain">Grain</a>, research across reviews, patient communities and a published study.</dd>
