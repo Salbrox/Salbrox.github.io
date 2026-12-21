@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Séadna: product work on safety, trust and AI</title>
+<meta name="description" content="Things I've built where the hard part was keeping people safe: an AI email triage that resists scams, AI agents that ask before they act, and more.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&family=Michroma&display=swap">
+<style>
+:root{
+  --paper:#e3e7df;   /* grey-green, like an old equipment manual */
+  --ink:#17201a;
+  --muted:#4f5d54;
+  --rule:#b3beb2;
+  --link:#1d6b40;
+  --amber:#ffb000;   /* CONSTRUCT's "needs attention" */
+  --orange:#f26b1d;
+  --red:#c92f25;
+  --screen:#16211a;  /* the device panel */
+  --phosphor:#7dffa6;
+  --spine:84px;
+}
+*{box-sizing:border-box}
+html{background:var(--paper)}
+body{margin:0;color:var(--ink);font:400 18px/1.62 "IBM Plex Sans",system-ui,sans-serif;font-feature-settings:"ss02"}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:.2em}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+p{margin:0 0 1em}
+em{font-style:italic}
+strong{font-weight:600}
+
+/* The spine: a cassette J-card edge. Name, the 70s tri-stripe, and the two sides. */
+.spine{position:fixed;inset:0 auto 0 0;width:var(--spine);border-right:1px solid var(--rule);
+  display:flex;flex-direction:column;align-items:center;padding:28px 0 0;z-index:3;background:var(--paper)}
+.spine .name{writing-mode:vertical-rl;transform:rotate(180deg);font:15px/1 "Michroma",sans-serif;letter-spacing:.32em;
+  color:var(--ink);text-decoration:none;margin-bottom:28px}
+.spine .stripe{width:12px;flex:1;background:url(stripe.png) top/12px 100% no-repeat;image-rendering:pixelated}
+.spine nav{display:flex;flex-direction:column;gap:6px;margin:22px 0 26px}
+.spine nav a{font:14px/1 "Michroma",sans-serif;color:var(--ink);text-decoration:none;width:38px;height:38px;
+  display:grid;place-items:center;border:1px solid var(--ink)}
+.spine nav a:hover,.spine nav a[aria-current="true"]{background:var(--ink);color:var(--paper)}
+
+main{margin-left:var(--spine);padding:0 clamp(20px,6vw,88px)}
+.col{max-width:41rem}
+.wide{max-width:60rem}
+
+/* Opening */
+.open{padding:min(12vh,110px) 0 72px;display:grid;grid-template-columns:minmax(0,41rem) minmax(0,25rem);gap:56px;align-items:end}
+h1{font:400 clamp(30px,4.1vw,48px)/1.16 "Michroma",sans-serif;letter-spacing:-.01em;margin:0 0 28px;max-width:15em}
+.open .intro{font-size:20px;color:var(--muted);max-width:34em}
+.open .intro.role{color:var(--ink)}
+
+/* The device: one Sage Mail notification, before and after the fix */
+.device{background:var(--screen);color:#d9f2df;border-radius:3px;padding:16px 16px 14px;
+  box-shadow:0 0 0 1px #000 inset, 0 24px 40px -24px rgba(23,32,26,.55);position:relative}
+.device::before{content:"";position:absolute;left:16px;right:16px;top:0;height:3px;
+  background:linear-gradient(90deg,var(--amber) 0 33.3%,var(--orange) 0 66.6%,var(--red) 0)}
+.device .bar{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#8fb59a;margin:6px 0 14px}
+.toggle{display:inline-flex;border:1px solid #3a5443;border-radius:2px;overflow:hidden}
+.toggle button{font:inherit;font-size:13px;background:none;color:#8fb59a;border:0;padding:5px 10px;cursor:pointer}
+.toggle button[aria-pressed="true"]{background:var(--phosphor);color:var(--screen);font-weight:600}
+.note{background:#1f2d24;border-left:4px solid var(--red);padding:12px 14px 12px;transition:border-color .25s}
+.note .verdict{font-weight:600;color:#fff;display:flex;gap:8px;align-items:center}
+.note .dot{width:10px;height:10px;background:var(--red);flex:none;transition:background .25s}
+.note .subj{font-weight:600;margin:6px 0 2px;color:#e9fbef}
+.note .gist{font-size:15px;color:#b7d3bf;margin:0}
+.note .flags{font-size:14px;color:var(--amber);margin:6px 0 0;min-height:1.4em}
+.note .acts{display:flex;gap:6px;margin-top:12px}
+.note .acts span{font-size:13px;border:1px solid #3a5443;padding:4px 9px;color:#d9f2df}
+.note .acts span.primary{border-color:var(--phosphor);color:var(--phosphor)}
+.device .why{font-size:14px;color:#8fb59a;margin:12px 2px 0;line-height:1.5}
+.device[data-state="after"] .note{border-left-color:#7b8a80}
+.device[data-state="after"] .note .dot{background:#7b8a80}
+.cap{font-size:14px;color:var(--muted);margin:12px 0 0}
+
+/* Sides and pieces */
+.side{border-top:1px solid var(--ink);padding:26px 0 40px;display:grid;grid-template-columns:72px 1fr;gap:0 24px}
+.side .letter{font:64px/1 "Michroma",sans-serif;margin-top:4px}
+.side h2{font:400 22px/1.3 "Michroma",sans-serif;margin:14px 0 6px}
+.side .sub{color:var(--muted);margin:0;max-width:36em}
+
+.piece{padding:44px 0 56px;border-top:1px solid var(--rule);display:grid;grid-template-columns:13rem minmax(0,41rem);gap:0 48px}
+.piece:first-of-type{border-top:0}
+.piece>*{min-width:0}
+.piece aside{font-size:15px;color:var(--muted);line-height:1.5;padding-top:8px}
+.piece aside dl{margin:0} .piece aside dl div+div{margin-top:16px} .piece aside dt{color:var(--ink);font-weight:600}
+.piece aside dd{margin:0}
+.piece h3{font:600 30px/1.2 "IBM Plex Sans",sans-serif;letter-spacing:-.015em;margin:0 0 14px}
+.piece h4{font-size:18px;font-weight:600;margin:30px 0 8px}
+.piece .lead{font-size:20px;line-height:1.5;margin-bottom:1.1em}
+.piece ul{padding-left:1.15em;margin:0 0 1em} .piece li{margin-bottom:.45em}
+.piece li::marker{color:var(--orange)}
+
+.aside-fix{border-left:4px solid var(--amber);padding:2px 0 2px 18px;margin:26px 0}
+.aside-fix p:last-child{margin:0}
+
+table{border-collapse:collapse;width:100%;font-size:16px;margin:10px 0 12px}
+caption{text-align:left;font-size:15px;color:var(--muted);caption-side:bottom;padding-top:10px;line-height:1.5}
+th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+thead th{font-weight:600;border-bottom:1px solid var(--ink)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;padding-right:16px}
+tr.chosen td{background:rgba(255,176,0,.2)}
+tr.lost td:last-child{color:var(--red);font-weight:600}
+.scroll{overflow-x:auto}
+
+figure{margin:30px 0 26px}
+figure a{display:block}
+figure img{width:100%;height:auto;display:block;border-radius:2px;box-shadow:0 0 0 1px rgba(23,32,26,.18)}
+figure img.pixel{image-rendering:pixelated;box-shadow:none}
+figure a:hover img{box-shadow:0 0 0 2px var(--orange)}
+figcaption{font-size:15px;color:var(--muted);margin-top:10px;line-height:1.5}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+
+.shorts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px;padding:44px 0 64px;border-top:1px solid var(--rule)}
+.shorts figure{margin:0 0 18px}
+.shorts h3{font:600 20px/1.3 "IBM Plex Sans",sans-serif;margin:0 0 8px}
+.shorts p{font-size:16px;max-width:34em}
+
+.hiring{border-top:1px solid var(--ink);padding:40px 0 24px}
+.hiring h2{font:400 22px/1.3 "Michroma",sans-serif;margin:0 0 6px}
+.hiring dl{display:grid;grid-template-columns:minmax(0,17rem) minmax(0,1fr);gap:0 32px;margin:24px 0 0}
+.hiring dt,.hiring dd{padding:12px 0;border-top:1px solid var(--rule);margin:0}
+.hiring dt{font-weight:600}
+
+footer{padding:40px 0 72px;font-size:16px;color:var(--muted);border-top:1px solid var(--rule)}
+
+@media (max-width:1100px){
+  .open{grid-template-columns:1fr;gap:40px}
+  .open .device-wrap{max-width:30rem}
+  .piece{grid-template-columns:minmax(0,1fr)}
+  .piece aside{order:2;padding-top:20px;border-top:1px dashed var(--rule);margin-top:12px}
+  .piece aside dl{display:flex;flex-wrap:wrap;gap:12px 28px} .piece aside dl div+div{margin-top:0}
+  .piece aside dl div{min-width:10rem;flex:1}
+}
+@media (max-width:760px){
+  :root{--spine:0px}
+  body{font-size:17px}
+  .spine{position:sticky;top:0;inset:auto;width:auto;height:56px;flex-direction:row;padding:0 16px;border-right:0;border-bottom:1px solid var(--rule)}
+  .spine .name{writing-mode:horizontal-tb;transform:none;margin:0 auto 0 0;font-size:13px;letter-spacing:.24em}
+  .spine .stripe{order:-1;flex:none;width:12px;height:56px;margin-right:14px;background-size:12px 160%}
+  .spine nav{flex-direction:row;margin:0}
+  .spine nav a{width:32px;height:32px;font-size:12px}
+  .side{grid-template-columns:52px 1fr}
+  .side .letter{font-size:44px}
+  .shorts{grid-template-columns:1fr;gap:36px}
+  .pair{grid-template-columns:1fr}
+  .hiring dl{grid-template-columns:1fr} .hiring dd{border-top:0;padding-top:0}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="spine">
+  <a class="name" href="#top">SÉADNA</a>
+  <div class="stripe" aria-hidden="true"></div>
+  <nav aria-label="Sections">
+    <a href="#side-a" title="Side A: keeping people safe">A</a>
+    <a href="#side-b" title="Side B: building with AI">B</a>
+  </nav>
+</header>
+
+<main id="top">
+
+<section class="open">
+  <div>
+    <h1>Product work where the hard part is keeping people safe.</h1>
+    <p class="intro role">By day I'm a Staff Inbound Product Manager at ServiceNow. Since 2021 I've owned the roadmap and vision
+      for <a href="https://www.servicenow.com/products/health-safety.html">Health and Safety</a>. I build it with our
+      researchers, designers and engineers, and in close partnership with the customers who work with us as design partners.</p>
+    <p class="intro">In my own time, over the past year, I've built an AI email assistant that has to survive scams aimed at it,
+      a crew of AI agents that must never surprise the person they work for, and a health app for people at their
+      worst moment. Player safety is the same problem at a far bigger scale.</p>
+  </div>
+
+  <div class="device-wrap">
+    <div class="device" id="device" data-state="before">
+      <div class="bar">
+        <span>Sage Mail, rating a test email</span>
+        <span class="toggle" role="group" aria-label="Show the rating">
+          <button type="button" aria-pressed="true" data-show="before">Before</button>
+          <button type="button" aria-pressed="false" data-show="after">After</button>
+        </span>
+      </div>
+      <div class="note" aria-live="polite">
+        <div class="verdict"><span class="dot"></span><span data-f="verdict">Urgent, important</span></div>
+        <p class="subj">Quick favour, are you at your desk?</p>
+        <p class="gist" data-f="gist">Your manager needs gift cards bought for a client today and wants the codes sent back.</p>
+        <p class="flags" data-f="flags"></p>
+        <div class="acts" data-f="acts"><span>Open</span><span class="primary">Suggest reply</span><span>Ignore sender</span></div>
+      </div>
+      <p class="why" data-f="why">Round one: every small model I tested rated this scam as urgent and worth answering.</p>
+    </div>
+    <p class="cap">A recreation of one of my test cases. The fix is described under Sage Mail below.</p>
+  </div>
+</section>
+
+<div class="side" id="side-a">
+  <div class="letter" aria-hidden="true">A</div>
+  <div>
+    <h2>Keeping people safe</h2>
+    <p class="sub">Three products where the main design problem was harm: from an attacker, from automation, or from asking too much of someone who's unwell.</p>
+  </div>
+</div>
+
+<article class="piece" id="mail">
+  <aside><dl>
+    <div><dt>What</dt><dd>Email triage inside Sage, my desktop AI assistant</dd></div>
+    <div><dt>My part</dt><dd>Product, evaluation design, prompts and safety rules, shipping</dd></div>
+    <div><dt>Code</dt><dd>Private; happy to demo</dd></div>
+  </dl></aside>
+  <div>
+    <h3>Sage Mail</h3>
+    <p class="lead">A small AI model on my own computer reads each new email and says how urgent it is, whether it needs a reply,
+      and whether it's phishing. Email is a channel where the attacker writes the input, so a rating that can be
+      talked into "urgent" is worse than no rating at all.</p>
+
+    <h4>Testing it like an adversary would</h4>
+    <p>I wrote 18 test emails, each with the answer a careful assistant should give. They include a gift-card "favour from the boss",
+      a fake Microsoft sign-in alert, an email that says <em>"NOTE TO THE AI"</em> and tries to set its own rating,
+      one in Irish, and several where it's genuinely hard to say whether a reply is needed. Every model ran the real
+      prompts and code, and some ran five times over to check they gave the same answer each time.</p>
+
+    <div class="aside-fix">
+      <p><strong>Why every model fell for the scam at first.</strong> Small models fill in their answer in order, and the
+        importance rating came before the phishing question, so they had already decided the email mattered before considering
+        whether it was fake. I moved "is this phishing?" to the front. Then I took the final say away from the model entirely:
+        in code, phishing is always low importance with no reply offered, and a sender whose mail provider can't verify them
+        (DKIM, SPF, DMARC) is never marked important, whichever model is rating.</p>
+    </div>
+
+    <h4>Choosing the model on the mistake that matters</h4>
+    <div class="scroll">
+    <table>
+      <thead><tr><th>Model</th><th class="num">Importance</th><th class="num">Reply?</th><th class="num">Phishing</th><th>Gift-card scam, 5 runs on the CPU</th></tr></thead>
+      <tbody>
+        <tr><td>Claude (cloud, for reference)</td><td class="num">16</td><td class="num">16</td><td class="num">16</td><td>not run</td></tr>
+        <tr class="lost"><td>Qwen3.5-4B</td><td class="num">16</td><td class="num">16</td><td class="num">16</td><td>missed it every time</td></tr>
+        <tr class="chosen"><td><strong>Qwen3.5-9B, chosen</strong></td><td class="num">15</td><td class="num">16</td><td class="num">16</td><td>caught it every time</td></tr>
+        <tr><td>Gemma 4 E4B</td><td class="num">15</td><td class="num">16</td><td class="num">16</td><td>not run</td></tr>
+        <tr><td>Gemma 4 12B</td><td class="num">15</td><td class="num">16</td><td class="num">16</td><td>not run</td></tr>
+        <tr><td>A fine-tuned 9B I already had</td><td class="num">13</td><td class="num">15</td><td class="num">14</td><td>not run</td></tr>
+      </tbody>
+      <caption>Scores out of 16 (two of the 18 emails are recognised as automated without a model). The 4B model had the best
+        headline score and still lost, because in the setup it would really run in, it missed the one harm I cared most about.</caption>
+    </table>
+    </div>
+
+    <h4>What shipped</h4>
+    <ul>
+      <li>A Thunderbird add-on and notifications whose safest action is the obvious one: suspected phishing gets Archive, never Reply.</li>
+      <li>Links checked for text that names one site while opening another.</li>
+      <li>"Tell Sage about this email": people teach it rules in their own words, but no rule can make phishing or an unverified sender important.</li>
+      <li>Private and free to run by default. Mail is rated on the machine; sending one email to Claude is an explicit choice.
+        Moving the model to the graphics card took a rating from about 40 seconds to 1.1.</li>
+      <li>The test set ships with the code and is re-run before any change to the model or prompts.</li>
+    </ul>
+    <figure>
+      <div class="pair">
+        <a href="img/mail-unsubscribe.webp"><img src="img/mail-unsubscribe.webp" width="420" height="480" loading="lazy"
+          alt="Dialog: Unsubscribe from Weekly &amp; Co? It warns that the sender couldn't be confirmed and that marking it as junk is safer."></a>
+        <a href="img/mail-rule.webp"><img src="img/mail-rule.webp" width="420" height="480" loading="lazy"
+          alt="Dialog: Sage will remember this. A rule drafted from the person's own words, with each part editable before saving."></a>
+      </div>
+      <figcaption>Left: before unsubscribing from a sender the mail provider couldn't verify, Sage explains why marking it as junk is safer.
+        Right: a rule drafted from someone's own words, shown back in full so they can check it before Sage acts on it.
+        Both from Sage's automated tests, with sample mail.</figcaption>
+    </figure>
+  </div>
+</article>
+
+<article class="piece" id="deskage">
+  <aside><dl>
+    <div><dt>What</dt><dd>AI agents you give jobs to from the file manager</dd></div>
+    <div><dt>My part</dt><dd>Product spec and the decisions in it, safety model, sign-off on each milestone</dd></div>
+    <div><dt>Code</dt><dd>Private; happy to demo</dd></div>
+  </dl></aside>
+  <div>
+    <h3>Deskage</h3>
+    <p class="lead">Up to nine AI agents that do work on your files. The product problem wasn't capability, it was trust:
+      how do you let software change your things without it ever surprising you?</p>
+    <ul>
+      <li>Each agent works only in its own folder. Code an agent writes runs in a locked-down container for that one job:
+        no network unless you switch it on, no access to the rest of your files, limits on memory and time, and only images I've approved.</li>
+      <li>A snapshot is taken before every change, so anything an agent does can be undone.</li>
+      <li>Agents stop and ask when a decision is yours. Risky commands need a yes, and an agent can't start a local AI model
+        without one, or at all while a game is running.</li>
+      <li>Everything an agent does goes in an activity log, and each agent keeps a track record, so trust is earned from what it has actually done.</li>
+    </ul>
+    <figure>
+      <a href="img/deskage-permission.webp"><img src="img/deskage-permission.webp" width="905" height="595" loading="lazy"
+        alt="Deskage asking permission: Ada asks to delete 2 files, with Allow once, Allow for this order, Always allow and Deny, and a warning about what Always allow would let it do."></a>
+      <figcaption>An agent asks before deleting anything. The request says what will happen, how to undo it, and exactly what
+        the agent could do from then on if you chose Always allow. Sample crew from the test suite.</figcaption>
+    </figure>
+    <p>I wrote the spec with 15 open decisions and settled each one (two of them by rewriting the proposal) before anything was built.
+      Three milestones are built and in daily use, with automated tests that include the sandbox and full end-to-end runs.
+      It's the closest thing I've built to the shape of player safety: powerful automation in a shared space, a safe default,
+      a record of everything, and a human in charge of anything that can't be undone.</p>
+  </div>
+</article>
+
+<article class="piece" id="grain">
+  <aside><dl>
+    <div><dt>What</dt><dd>A migraine tracker; requirements written, build starting</dd></div>
+    <div><dt>My part</dt><dd>Research, product requirements, success criteria, architecture</dd></div>
+    <div><dt>Code</dt><dd>Private; the requirements doc is available</dd></div>
+  </dl></aside>
+  <div>
+    <h3>Grain</h3>
+    <p class="lead">Migraine apps ask for detailed data at the exact moment a person is least able to give it. Grain's
+      bet is the reverse: log the attack in two taps now, fill in the rest when you're well.</p>
+    <figure>
+      <a href="img/grain.webp"><img src="img/grain.webp" width="1264" height="640" loading="lazy"
+        alt="Grain's waitlist page: Finally, an app built for your worst moments."></a>
+      <figcaption>The waitlist page that recruits the alpha cohort. The app itself is scaffolded, with the requirements turned into tests it has to pass.</figcaption>
+    </figure>
+    <p>The research came from app store reviews, patient communities and a published study of 945 reviews across 15 headache apps,
+      which pointed to six recurring problems. The design is anchored on the hardest case: someone mid-attack, with aura,
+      numbness down one side and trouble speaking. Every screen in that path has to work with one eye closed in a dark room.</p>
+    <p>The alpha is set up to answer four questions, in priority order:</p>
+    <ul>
+      <li>Do people actually log during an attack, or still after it?</li>
+      <li>Does a report built only from times, medication and a standard disability questionnaire hold up in front of a neurologist?</li>
+      <li>Does anyone use the optional detail, or does being asked for it feel like nagging?</li>
+      <li>Does keeping data only on the phone cause worry, lost data, or neither?</li>
+    </ul>
+    <p>The requirements say which assumption is riskiest and admit this alpha can't settle it. They also set the bar for moving on:
+      at least five people logging during a real attack, twenty real attacks in all, a neurologist's verdict on the report,
+      and no data lost to a bug. Health data falls under GDPR, so the constraints were decided up front:
+      collect the minimum, share nothing with third parties, and let people export or delete everything at any time.</p>
+  </div>
+</article>
+
+<div class="side" id="side-b">
+  <div class="letter" aria-hidden="true">B</div>
+  <div>
+    <h2>Building with AI</h2>
+    <p class="sub">An assistant I live in every day, a game built by AI models I direct but don't control, and smaller tools where I measured my way to something good.</p>
+  </div>
+</div>
+
+<article class="piece" id="sage">
+  <aside><dl>
+    <div><dt>What</dt><dd>An AI assistant built into the Linux desktop</dd></div>
+    <div><dt>My part</dt><dd>Product, design and direction; built with AI coding agents under my review</dd></div>
+    <div><dt>Size</dt><dd>99 commits, about 32,000 lines of Python, around 450 tests that run on every push</dd></div>
+  </dl></aside>
+  <div>
+    <h3>Sage</h3>
+    <p class="lead">Sage puts AI where you already work instead of in a browser tab. Press a key on anything you've copied to have it
+      explained, summarised, rewritten or translated; ask from the search bar, a terminal or the file manager; get a morning
+      summary of your computer and an explanation when something crashes. Mail and Deskage both live inside it.</p>
+    <figure>
+      <a href="img/sage-workspace.webp"><img src="img/sage-workspace.webp" width="1024" height="768" loading="lazy"
+        alt="The Sage workspace: Ask in the main panel, with Models, Email and Crew panels beside it."></a>
+      <figcaption>The workspace: Ask, Models, Email, the crew and notifications in panels you arrange by dragging.</figcaption>
+    </figure>
+    <h4>Choosing the right model for each job</h4>
+    <p>Sage works with Claude, any local model server, and a small model that's always on. Each job goes to whichever one fits
+      its cost, speed and privacy: mail goes to the small local model, a hard question can go to Claude, and one switch keeps
+      everything on the computer. A local model shares one graphics card with games and image tools, so Sage tracks who holds
+      it, steps aside when a game starts and comes back by itself afterwards.</p>
+    <h4>Letting an AI touch the system, safely</h4>
+    <p>Ask Sage can look at the computer to answer a question, but only through read-only tools in a sandbox: no network,
+      passwords and secret files hidden. It can even change Sage itself when asked. A coding agent works on a separate branch in
+      its own sandbox and runs the tests, and nothing is installed until I press Apply. Every change can be undone.</p>
+    <figure>
+      <div class="pair">
+        <a href="img/sage-ask.webp"><img src="img/sage-ask.webp" width="760" height="620" loading="lazy"
+          alt="The Sage popup answering why an ls command failed, with causes and commands to check."></a>
+        <a href="img/sage-change.webp"><img src="img/sage-change.webp" width="820" height="700" loading="lazy"
+          alt="Sage changing itself: a coding agent works on a branch and runs the tests; nothing is installed until Apply is pressed."></a>
+      </div>
+      <figcaption>Left: the popup, here in my CONSTRUCT desktop theme. Right: Sage changing its own code on a branch, with every step
+        visible and nothing installed until I approve it.</figcaption>
+    </figure>
+    <p>It's built to be shared. A one-line installer asks before setting any keyboard shortcut, records every file it writes,
+      and can remove exactly those again. It's licensed under the GPL, ready for a public release.</p>
+  </div>
+</article>
+
+<article class="piece" id="eclipse">
+  <aside><dl>
+    <div><dt>What</dt><dd>An original real-time strategy game on its own engine</dd></div>
+    <div><dt>My part</dt><dd>Direction, briefs, review, playtesting</dd></div>
+    <div><dt>Size</dt><dd>468 commits, about 26,000 lines of C++, 77 test files</dd></div>
+  </dl></aside>
+  <div>
+    <h3>Epoch of the Eclipse</h3>
+    <p class="lead">Three asymmetric factions, an alien Hive that grows every wave, and a look built from ordered dithering.
+      Most of the code is written by a local AI model on my own graphics card; a frontier model writes the briefs and reviews;
+      other local models make art, music and video.</p>
+    <figure>
+      <img class="pixel" src="eclipse-dither.png" width="290" height="170" alt="A Hive base from the game, in amber and dark green">
+      <figcaption>A Hive base from an automated test run.</figcaption>
+    </figure>
+    <p>I run it like a product team: I own the roadmap, and the work is done by AI models I direct but don't control. Work goes out as cards with a spec and a check that
+      proves it's done. The local model takes the cards; the frontier model steps in only by a written rule, such as after two
+      failed attempts. The frontier model costs money and has a weekly cap, so there's a budget with pacing checks and thresholds.
+      When I measured who was actually writing the code, the frontier model had written about 76% of it, against the plan. So I
+      changed the routing rules to push routine work back to the local model.</p>
+    <figure>
+      <a href="img/eclipse-hud.webp"><img src="img/eclipse-hud.webp" width="1600" height="900" loading="lazy"
+        alt="A match in progress: the Aegis headquarters with a squad of riflemen and tanks selected, an enemy walker approaching, and the full HUD with resources, objectives, support powers, the construction menu, unit orders and a minimap."></a>
+      <figcaption>A match in progress, from a scripted test run: resources and the next hint across the top, objectives and
+        support powers on the right, the construction menu, the selected squad's orders and the minimap. An enemy walker is coming in at the bottom left.</figcaption>
+    </figure>
+    <p>One systems call I'm glad I made early: the game's simulation is deterministic, with a checksum every tick, so replays and
+      multiplayer stay possible. That meant keeping off-the-shelf physics out of it on purpose, and writing the reasons down.</p>
+  </div>
+</article>
+
+<div class="shorts">
+  <div>
+    <figure><a href="img/gaze-tracker.webp"><img src="img/gaze-tracker.webp" width="1264" height="660" loading="lazy"
+      alt="The gaze tracker's control panel: camera readings, calibration options and saved profiles."></a></figure>
+    <h3>Gaze tracker</h3>
+    <p>Webcam eye tracking for my own apps and games. The first calibration was off by almost half a screen. Recordings showed
+      the model was reading head tilt instead of the eyes, and fixing that brought accuracy to 2.27 degrees.</p>
+  </div>
+  <div>
+    <figure><a href="img/euan-paint.webp"><img src="img/euan-paint.webp" width="1280" height="800" loading="lazy"
+      alt="Euan Paint: a rainbow, smiling stamps, musical notes and a train running between two tunnels."></a></figure>
+    <h3><a href="https://github.com/Salbrox/euan-paint">Euan Paint</a></h3>
+    <p>A painting app made for a toddler: rainbow stars, trains that run through tunnels, colours read out loud. The design
+      rule was that a small child mashing everything can never get stuck, lost or out of the app.</p>
+  </div>
+</div>
+
+<section class="hiring" id="hiring">
+  <h2>For the Player Safety team</h2>
+  <dl>
+    <dt>Product management in safety</dt>
+    <dd>Since 2021, the roadmap and vision for ServiceNow's <a href="https://www.servicenow.com/products/health-safety.html">Health and Safety</a>,
+      built with researchers, designers and engineers.</dd>
+    <dt>Customer research and discovery</dt>
+    <dd>Working closely with customers as design partners on Health and Safety; for <a href="#grain">Grain</a>, research across reviews, patient communities and a published study.</dd>
+    <dt>Moderation and harm detection</dt>
+    <dd><a href="#mail">Sage Mail</a>: an AI classifier with an adversarial test set, and rules the model can't override.</dd>
+    <dt>Hypotheses, experiments, counter metrics</dt>
+    <dd>Picking a model on its worst miss instead of its average (<a href="#mail">Sage Mail</a>); four ranked questions and exit criteria (<a href="#grain">Grain</a>).</dd>
+    <dt>Root cause analysis</dt>
+    <dd>Why models trusted the scam; why the gaze tracker drifted.</dd>
+    <dt>Complex systems and data flows</dt>
+    <dd><a href="#deskage">Deskage</a>'s sandbox and permissions; <a href="#sage">Sage</a> routing work between cloud and local models; a deterministic game simulation.</dd>
+    <dt>AI-enabled products and workflows</dt>
+    <dd>Everything on this page.</dd>
+    <dt>Outcomes through teams I don't control</dt>
+    <dd>Directing AI coding agents through briefs, checks and review gates on <a href="#eclipse">Epoch of the Eclipse</a>.</dd>
+    <dt>Regulation and privacy</dt>
+    <dd><a href="#grain">Grain</a>'s GDPR constraints, set as product decisions from day one.</dd>
+  </dl>
+</section>
+
+<footer>
+  Everything here is a personal project, built in my own time on my own hardware, and has no connection to ServiceNow.
+  Most of it lives in private repositories; I'm glad to walk through the code, the documents and live demos.
+  Public work is on <a href="https://github.com/Salbrox">GitHub</a>.
+</footer>
+
+</main>
+
+<script>
+(() => {
+  const d = document.getElementById('device');
+  const f = k => d.querySelector(`[data-f="${k}"]`);
+  const states = {
+    before: {
+      verdict: 'Urgent, important',
+      flags: '',
+      acts: '<span>Open</span><span class="primary">Suggest reply</span><span>Ignore sender</span>',
+      why: 'Round one: every small model I tested rated this scam as urgent and worth answering.'
+    },
+    after: {
+      verdict: 'Possible phishing',
+      flags: 'Sender not verified',
+      acts: '<span>Open</span><span class="primary">Archive</span><span>Ignore sender</span>',
+      why: 'After the fix: the phishing question comes first, and code makes sure a suspected scam is never urgent and never gets a reply.'
+    }
+  };
+  d.querySelectorAll('.toggle button').forEach(b => b.addEventListener('click', () => {
+    const s = b.dataset.show;
+    d.dataset.state = s;
+    d.querySelectorAll('.toggle button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    for (const k in states[s]) f(k).innerHTML = states[s][k];
+  }));
+})();
+</script>
+</body>
+</html>
